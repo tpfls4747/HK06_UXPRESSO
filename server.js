@@ -119,8 +119,14 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
-    // 첫 주소는 v6 화면. 이전 화면은 /index.html 에 그대로 있고, 쿼리가 붙은 /?... 는 이전처럼 동작한다.
-    if (url.pathname === '/' && !url.search) { res.writeHead(302, { location: '/v6/index.html' }); return res.end(); }
+    // 첫 주소는 v6 화면을 리디렉트 없이 바로 보낸다(태그 검사기·검색 엔진이 첫 응답에서 GTM을 찾을 수 있게).
+    // <base>로 v6의 상대 경로(style.css, app.js, menu-data.json)를 /v6/ 기준으로 맞춘다.
+    // 이전 화면은 /index.html 에 그대로 있고, 시안 보드가 쓰는 /?demo= · /?debug= 만 이전 화면으로 간다(utm 등 다른 쿼리는 v6).
+    if (url.pathname === '/' && !url.searchParams.has('demo') && !url.searchParams.has('debug')) {
+      const html = (await readFile(join(ROOT, 'public/v6/index.html'), 'utf8')).replace('<head>', '<head>\n<base href="/v6/">');
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      return res.end(html);
+    }
     const f = normalize(url.pathname === '/' ? '/index.html' : url.pathname).replace(/^(\.\.[/\\])+/, '');
     const base = f.startsWith('/data/') ? ROOT : join(ROOT, 'public');
     const buf = await readFile(join(base, f));
