@@ -1,0 +1,19 @@
+# Render Blueprint — personal deployment of this fork.
+# Render dashboard → New → Blueprint → pick this repository.
+# GEMINI_API_KEY is asked for in the dashboard (sync: false) and never stored in git.
+services:
+  - type: web
+    name: uxpresso-kiosk
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/categories
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: LIVE_ENABLED
+        value: "true"
