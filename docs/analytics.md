@@ -2,7 +2,7 @@
 
 > **비공식 프로토타입.** 메뉴·가격·주문은 시연용 테스트 데이터다. 실제 매출·주문 데이터가 아니다.
 
-키오스크 v6(`public/v6/index.html`)에 Google Tag Manager(`GTM-P2ZNQ7C6`)가 들어 있다. 클릭만으로는 무엇을 담았는지·결제가 끝났는지 알 수 없어서, 앱이 **성공한 순간에만** `window.dataLayer.push()`로 알린다. 실패·취소·한도 초과로 아무것도 바뀌지 않았으면 보내지 않는다.
+키오스크 v6(`public/v6/index.html`)에 Google Tag Manager(`GTM-NGWMQ3RD`)가 들어 있다. 클릭만으로는 무엇을 담았는지·결제가 끝났는지 알 수 없어서, 앱이 **성공한 순간에만** `window.dataLayer.push()`로 알린다. 실패·취소·한도 초과로 아무것도 바뀌지 않았으면 보내지 않는다.
 
 코드 위치: `public/v6/app.js`의 `track()`(정의), `add()`(담기), `pay()`(결제 승인).
 
