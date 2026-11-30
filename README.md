@@ -21,7 +21,7 @@
 - 저장소를 받은 뒤 의존성을 설치합니다. 음성 주문에 쓰는 `ws`, `@google/genai` 두 가지가 설치됩니다.
 
 ```bash
-git clone https://github.com/forethinkfi/HK06_UXPRESSO.git
+git clone https://github.com/tpfls4747/HK06_UXPRESSO.git
 ```
 
 ```bash
