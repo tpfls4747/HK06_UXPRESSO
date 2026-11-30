@@ -94,7 +94,7 @@ export function createLive(app) {
       if (!opts) return err('invalid_option');
       const same = s.items.find((i) => i.pid === p.id && i.temp === temp && sameOpts(i.opts, opts));
       if ((same ? same.qty : 0) + qty > 9) return err('quantity_limit', { max: 9, inCart: same ? same.qty : 0 });
-      app.add({ pid: p.id, temp, qty, opts });
+      app.add({ pid: p.id, temp, qty, opts, via: 'voice' });
       s.key = ''; s.attempt = 0;
       const line = s.items.find((i) => i.pid === p.id && i.temp === temp && sameOpts(i.opts, opts));
       return ok({ added: { menuId: p.id, name: p.name, temp, options: app.optLabels(line), qty, unitPrice: line.unit, lineTotal: line.unit * qty }, priceConfirmed: true });

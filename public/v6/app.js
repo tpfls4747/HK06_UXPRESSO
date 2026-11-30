@@ -40,6 +40,8 @@ const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 const clearTimers = () => { timers.forEach(clearTimeout); timers = []; clearInterval(rotate); };
 const total = () => S.items.reduce((a, i) => a + i.unit * i.qty, 0);
 const count = () => S.items.reduce((a, i) => a + i.qty, 0);
+// GTM: 성공한 행동만 dataLayer에 알린다(실패·취소는 보내지 않음). 이벤트 정의는 docs/analytics.md
+const track = (event, data) => { try { (window.dataLayer = window.dataLayer || []).push({ event, ...data }); } catch {} };
 const itemName = (i) => {
   const extra = [i.temp, ...chosen(i.pid, i.opts).map(({ group, choice }) => (group.id === 'ice' ? `얼음 ${choice.label}` : choice.label))].filter(Boolean);
   return P[i.pid].name + (extra.length ? ` (${extra.join(' · ')})` : '');
@@ -297,10 +299,13 @@ function reset() { dlg.close(); S = fresh(); armIdle(); nav('start'); }
 /* ---------- 주문 ---------- */
 // 온도가 둘이면 직접 고르게 비워 둔다
 function openOpt(pid, extra = {}) { S.opt = { pid, temp: P[pid].temps.length === 1 ? P[pid].temps[0] : null, qty: 1, opts: {}, ...extra }; show('opt'); }
-function add({ pid, temp, qty, opts = {} }) {
+function add({ pid, temp, qty, opts = {}, via = 'touch' }) {
   const same = S.items.find((i) => i.pid === pid && i.temp === temp && JSON.stringify(chosen(i.pid, i.opts)) === JSON.stringify(chosen(pid, opts)));
+  const before = same ? same.qty : 0;
   if (same) same.qty = Math.min(9, same.qty + qty);
   else S.items.push({ id: ++S.uid, pid, temp, opts: { ...opts }, qty, unit: unit(pid, temp, opts) });
+  const line = same || S.items[S.items.length - 1], n = line.qty - before; // 한도(9잔)로 실제 담긴 수량만 센다
+  if (n > 0) track('add_to_cart', { menu_id: pid, menu_name: P[pid].name, temp: temp || '', qty: n, value: line.unit * n, via });
   if (S.screen === 'menu') syncCart(); else show('menu');
   fx.insertAdjacentHTML('beforeend', pic(P[pid], temp, 'fly'));
   const el = fx.lastElementChild;
@@ -330,7 +335,11 @@ async function pay(id) {
       r = await (await fetch(`/api/pay/${r.txId}`)).json();
     }
     await new Promise((ok) => setTimeout(ok, Math.max(0, 3200 - (Date.now() - started)))); // 컵 모션이 끝날 시간
-    if (r.status === 'approved') { orderNo += 1; return nav('done'); }
+    if (r.status === 'approved') {
+      orderNo += 1;
+      track('order_complete', { order_no: `A-${orderNo}`, method: id, order_type: S.type || '', items: count(), value: total() });
+      return nav('done');
+    }
     failDialog(r.reason || '결제가 완료되지 않았어요.', r.solution || '결제 수단을 확인한 후 다시 시도해 주세요.');
   } catch {
     // 결과 불명: 같은 key를 유지해 중복 결제를 막고, 자동 초기화도 하지 않는다
@@ -408,7 +417,7 @@ function resolve(k) {
   if (k === 'two') { o.qty = 2; syncOpt(); return reply('2잔으로 바꿨어요.', '담으려면 “이걸로 담아줘”라고 말해 주세요.'); }
   if (k === 'add') {
     if (p.temps.length && !o.temp) return reply('온도를 먼저 골라 주세요.', '따뜻하게 또는 차갑게를 눌러 주세요.');
-    add(o); return added();
+    add({ ...o, via: 'voice' }); return added();
   }
 }
 const added = () => V({ status: 'success', pending: null, reply: '장바구니에 담았어요.', next: '더 담거나 “이제 됐어”라고 말해 주세요.' });
@@ -457,7 +466,7 @@ const A = {
   pay: (v) => { dlg.close(); pay(v); },
   receipt: (v) => { $('#rmsg').textContent = v; },
   say, retry: () => live.start(),
-  confirmPending: () => { add({ ...S.voice.pending }); added(); },
+  confirmPending: () => { add({ ...S.voice.pending, via: 'voice' }); added(); },
   editPending: () => { const p = S.voice.pending; openOpt(p.pid, { temp: p.temp, qty: p.qty }); V({ status: 'responding', pending: null, reply: '옵션 화면에서 직접 고쳐 주세요.', next: '말로도, 눌러서도 바꿀 수 있어요.' }); },
   askTemp: (v) => V({ status: 'confirming', pending: { ...S.voice.pending, temp: v }, reply: '선택한 메뉴를 확인해 주세요.', next: '맞으면 담기를 눌러 주세요.' }),
 };
