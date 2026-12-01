@@ -41,7 +41,9 @@ const clearTimers = () => { timers.forEach(clearTimeout); timers = []; clearInte
 const total = () => S.items.reduce((a, i) => a + i.unit * i.qty, 0);
 const count = () => S.items.reduce((a, i) => a + i.qty, 0);
 // GTM: 성공한 행동만 dataLayer에 알린다(실패·취소는 보내지 않음). 이벤트 정의는 docs/analytics.md
-const track = (event, data) => { try { (window.dataLayer = window.dataLayer || []).push({ event, ...data }); } catch {} };
+// 퍼널 매개변수는 매번 비운 뒤 넣는다. GTM 데이터 영역은 이전 값을 기억해서, 비우지 않으면 이전 주문 값이 다른 이벤트에 실려 간다.
+const FUNNEL_KEYS = { last_step: undefined, order_duration_sec: undefined, tap_count: undefined };
+const track = (event, data) => { try { (window.dataLayer = window.dataLayer || []).push({ event, ...FUNNEL_KEYS, ...data }); } catch {} };
 // 주문 세션: 시작 화면에서 처음 누른 순간부터 완료·종료까지. 소요 시간과 터치 수를 함께 보낸다.
 const orderStats = () => ({ order_duration_sec: Math.round((Date.now() - S.t0) / 1000), tap_count: S.taps });
 const beginOrder = () => { if (S.t0) return; S.t0 = Date.now(); S.taps = 1; track('order_start', {}); };
