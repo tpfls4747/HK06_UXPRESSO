@@ -35,13 +35,16 @@ const dtemp = (p) => (p.temps.includes('HOT') ? 'HOT' : p.temps[0] || null);
 
 const stage = $('#stage'), screen = $('#screen'), voiceEl = $('#voice'), fx = $('#fx'), dlg = $('#dlg');
 let S, timers = [], rotate, idle, orderNo = 126;
-const fresh = () => ({ screen: '', cat: 2, sub: 0, items: [], opt: null, type: '', stamp: false, method: null, key: '', attempt: 0, uid: 0, voice: null });
+const fresh = () => ({ screen: '', cat: 2, sub: 0, items: [], opt: null, type: '', stamp: false, method: null, key: '', attempt: 0, uid: 0, voice: null, t0: 0, taps: 0, firstAdd: false, done: false });
 const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 const clearTimers = () => { timers.forEach(clearTimeout); timers = []; clearInterval(rotate); };
 const total = () => S.items.reduce((a, i) => a + i.unit * i.qty, 0);
 const count = () => S.items.reduce((a, i) => a + i.qty, 0);
 // GTM: 성공한 행동만 dataLayer에 알린다(실패·취소는 보내지 않음). 이벤트 정의는 docs/analytics.md
 const track = (event, data) => { try { (window.dataLayer = window.dataLayer || []).push({ event, ...data }); } catch {} };
+// 주문 세션: 시작 화면에서 처음 누른 순간부터 완료·종료까지. 소요 시간과 터치 수를 함께 보낸다.
+const orderStats = () => ({ order_duration_sec: Math.round((Date.now() - S.t0) / 1000), tap_count: S.taps });
+const beginOrder = () => { if (S.t0) return; S.t0 = Date.now(); S.taps = 1; track('order_start', {}); };
 const itemName = (i) => {
   const extra = [i.temp, ...chosen(i.pid, i.opts).map(({ group, choice }) => (group.id === 'ice' ? `얼음 ${choice.label}` : choice.label))].filter(Boolean);
   return P[i.pid].name + (extra.length ? ` (${extra.join(' · ')})` : '');
@@ -294,7 +297,10 @@ function nav(name) {
   setTimeout(() => show(name), 400);
   setTimeout(() => { $('.wipe', fx)?.remove(); }, 860);
 }
-function reset() { dlg.close(); S = fresh(); armIdle(); nav('start'); }
+function reset() {
+  if (S.t0 && !S.done) track('order_abandon', { last_step: S.screen, ...orderStats() }); // 완료 전에 끝난 주문
+  dlg.close(); S = fresh(); armIdle(); nav('start');
+}
 
 /* ---------- 주문 ---------- */
 // 온도가 둘이면 직접 고르게 비워 둔다
@@ -306,6 +312,7 @@ function add({ pid, temp, qty, opts = {}, via = 'touch' }) {
   else S.items.push({ id: ++S.uid, pid, temp, opts: { ...opts }, qty, unit: unit(pid, temp, opts) });
   const line = same || S.items[S.items.length - 1], n = line.qty - before; // 한도(9잔)로 실제 담긴 수량만 센다
   if (n > 0) track('add_to_cart', { menu_id: pid, menu_name: P[pid].name, temp: temp || '', qty: n, value: line.unit * n, via });
+  if (n > 0 && !S.firstAdd) { S.firstAdd = true; track('first_add_to_cart', {}); } // 메뉴 탐색 성공: 주문당 한 번
   if (S.screen === 'menu') syncCart(); else show('menu');
   fx.insertAdjacentHTML('beforeend', pic(P[pid], temp, 'fly'));
   const el = fx.lastElementChild;
@@ -337,7 +344,8 @@ async function pay(id) {
     await new Promise((ok) => setTimeout(ok, Math.max(0, 3200 - (Date.now() - started)))); // 컵 모션이 끝날 시간
     if (r.status === 'approved') {
       orderNo += 1;
-      track('order_complete', { order_no: `A-${orderNo}`, method: id, order_type: S.type || '', items: count(), value: total() });
+      S.done = true;
+      track('order_complete', { order_no: `A-${orderNo}`, method: id, order_type: S.type || '', items: count(), value: total(), ...orderStats() });
       return nav('done');
     }
     failDialog(r.reason || '결제가 완료되지 않았어요.', r.solution || '결제 수단을 확인한 후 다시 시도해 주세요.');
@@ -426,16 +434,17 @@ function selCat(c) { S.cat = c; S.sub = 0; if (S.screen === 'menu') syncMenu(); 
 /* ---------- 이벤트 ---------- */
 const A = {
   home: () => (S.items.length ? open('<h2>주문을 끝낼까요?</h2><p>담은 메뉴가 모두 지워져요.</p><div class="pair"><button class="btn btn-primary" data-a="close">계속 주문하기</button><button class="btn btn-secondary" data-a="reset">주문 종료하기</button></div>') : reset()),
-  reset, close: () => { dlg.close(); if (warning) armIdle(); },
+  reset, close: () => { dlg.close(); if (warning) { track('timeout_continue', {}); armIdle(); } },
   extend: () => {
+    track('timeout_extend', {});
     armIdle();
     const p = $('.session p');
     p.textContent = '주문 시간을 연장했어요.';
     later(() => { p.textContent = IDLE_COPY; }, 2000);
   },
-  cat: (v) => { S.cat = +v; S.sub = 0; nav('menu'); },
-  center: (v) => { openOpt(v); },
-  startVoice: () => { S.cat = 1; S.sub = 0; S.voice = null; show('menu'); V({}); live.start(); },
+  cat: (v) => { beginOrder(); S.cat = +v; S.sub = 0; nav('menu'); },
+  center: (v) => { beginOrder(); openOpt(v); },
+  startVoice: () => { beginOrder(); S.cat = 1; S.sub = 0; S.voice = null; show('menu'); V({}); live.start(); },
   voice: () => { if (S.voice) endVoice(); else { V({}); live.start(); } },
   endVoice,
   selCat: (v) => selCat(+v),
@@ -486,6 +495,7 @@ function armIdle() {
     warning = true;
     let left = GRACE_S;
     endVoice();
+    track('timeout_warning', { last_step: S.screen });
     const warn = () => open(`<h2 class="cart-modal">아직 주문 중이신가요?</h2><p>계속 주문하기를 누르면 선택한 메뉴가 그대로 유지돼요.</p><p class="cap">${left}초 후 주문 내역이 초기화됩니다.</p><div class="pair"><button class="btn btn-secondary" data-a="reset">주문 종료하기</button><button class="btn btn-primary" data-a="close">계속 주문하기</button></div>`);
     warn();
     idle = setInterval(() => { left -= 1; if (left <= 0) reset(); else warn(); }, 1000);
@@ -493,6 +503,7 @@ function armIdle() {
 }
 // 안내가 떠 있을 때는 버튼을 눌러야만 풀린다
 const onUse = () => { if (!warning) armIdle(); };
+stage.addEventListener('pointerdown', () => { if (S.t0) S.taps += 1; }); // 주문 중 터치 수 (첫 터치는 beginOrder에서 1)
 addEventListener('pointerdown', onUse);
 addEventListener('keydown', onUse);
 

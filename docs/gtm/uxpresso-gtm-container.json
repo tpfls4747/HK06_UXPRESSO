@@ -281,6 +281,36 @@
                   {
                     "type": "TEMPLATE",
                     "key": "parameter",
+                    "value": "order_duration_sec"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{DLV - order_duration_sec}}"
+                  }
+                ]
+              },
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "tap_count"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{DLV - tap_count}}"
+                  }
+                ]
+              },
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
                     "value": "currency"
                   },
                   {
@@ -295,6 +325,85 @@
         ],
         "firingTriggerId": [
           "101"
+        ],
+        "tagFiringOption": "ONCE_PER_EVENT"
+      },
+      {
+        "accountId": "6409144233",
+        "containerId": "289499140",
+        "tagId": "12",
+        "name": "GA4 이벤트 - 키오스크 퍼널",
+        "type": "gaawe",
+        "parameter": [
+          {
+            "type": "BOOLEAN",
+            "key": "sendEcommerceData",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "eventName",
+            "value": "{{Event}}"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "measurementIdOverride",
+            "value": "{{GA4 측정 ID}}"
+          },
+          {
+            "type": "LIST",
+            "key": "eventSettingsTable",
+            "list": [
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "last_step"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{DLV - last_step}}"
+                  }
+                ]
+              },
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "order_duration_sec"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{DLV - order_duration_sec}}"
+                  }
+                ]
+              },
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "tap_count"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{DLV - tap_count}}"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "firingTriggerId": [
+          "102"
         ],
         "tagFiringOption": "ONCE_PER_EVENT"
       }
@@ -343,6 +452,30 @@
                 "type": "TEMPLATE",
                 "key": "arg1",
                 "value": "order_complete"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "accountId": "6409144233",
+        "containerId": "289499140",
+        "triggerId": "102",
+        "name": "CE - 키오스크 퍼널",
+        "type": "CUSTOM_EVENT",
+        "customEventFilter": [
+          {
+            "type": "MATCH_REGEX",
+            "parameter": [
+              {
+                "type": "TEMPLATE",
+                "key": "arg0",
+                "value": "{{_event}}"
+              },
+              {
+                "type": "TEMPLATE",
+                "key": "arg1",
+                "value": "^(order_start|first_add_to_cart|order_abandon|timeout_warning|timeout_extend|timeout_continue)$"
               }
             ]
           }
@@ -601,6 +734,78 @@
             "type": "TEMPLATE",
             "key": "name",
             "value": "items"
+          }
+        ]
+      },
+      {
+        "accountId": "6409144233",
+        "containerId": "289499140",
+        "variableId": "20",
+        "name": "DLV - order_duration_sec",
+        "type": "v",
+        "parameter": [
+          {
+            "type": "INTEGER",
+            "key": "dataLayerVersion",
+            "value": "2"
+          },
+          {
+            "type": "BOOLEAN",
+            "key": "setDefaultValue",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "name",
+            "value": "order_duration_sec"
+          }
+        ]
+      },
+      {
+        "accountId": "6409144233",
+        "containerId": "289499140",
+        "variableId": "21",
+        "name": "DLV - tap_count",
+        "type": "v",
+        "parameter": [
+          {
+            "type": "INTEGER",
+            "key": "dataLayerVersion",
+            "value": "2"
+          },
+          {
+            "type": "BOOLEAN",
+            "key": "setDefaultValue",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "name",
+            "value": "tap_count"
+          }
+        ]
+      },
+      {
+        "accountId": "6409144233",
+        "containerId": "289499140",
+        "variableId": "22",
+        "name": "DLV - last_step",
+        "type": "v",
+        "parameter": [
+          {
+            "type": "INTEGER",
+            "key": "dataLayerVersion",
+            "value": "2"
+          },
+          {
+            "type": "BOOLEAN",
+            "key": "setDefaultValue",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "name",
+            "value": "last_step"
           }
         ]
       }
