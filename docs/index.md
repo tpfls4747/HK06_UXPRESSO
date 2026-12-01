@@ -22,7 +22,7 @@
 | [presentation/](presentation/README.md) | 발표 자료 |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | **작업 방법** — 파일 올리는 위치, 브랜치 규칙, 커밋 메시지 |
 | [api.md](api.md) | 자체 테스트 API(메뉴·쿠폰·모의 결제)와 테스트 시나리오 |
-| [analytics.md](analytics.md) | GTM dataLayer 이벤트(`add_to_cart`, `order_complete`) 정의와 GTM·GA4 설정 순서, 가져오기용 컨테이너 파일([gtm/](gtm/uxpresso-gtm-container.json)) |
+| [analytics.md](analytics.md) | GTM dataLayer 이벤트(담기·결제 완료·주문 시작·이탈·무조작 안내) 정의·측정 지표, GTM·GA4 설정 순서, 가져오기용 컨테이너 파일([gtm/](gtm/uxpresso-gtm-container.json)) |
 | 시안 보드 (`/screens.html`) | 개선된 핵심 화면 모음. 서버 실행 후 http://localhost:3000/screens.html |
 | 키오스크 v6 시안 (`/v6/index.html`) | 디자인 시스템 v6 + v2-I 레이아웃·모션 비공식 프로토타입. 서버 실행 후 http://localhost:3000/v6/index.html |
 | [artboard/](artboard/README.md) | Claude Design 아트보드 소스 백업 (화면 12장, Design System v2) |
